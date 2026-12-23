@@ -7,8 +7,8 @@ $T$ & Shape & (min \dots\ max over $s$) & train on $T(y)$ & denoise, then $T$ & 
 identity & affine & $-0.001$ \dots\ $+0.001$ & 27.47{\scriptsize\,$\pm$0.01} & 27.47{\scriptsize\,$\pm$0.01} & 27.54{\scriptsize\,$\pm$0.01} \\
 $\sqrt v$ & concave & $-0.078$ \dots\ $-0.014$ & 26.08{\scriptsize\,$\pm$0.01} & 29.09{\scriptsize\,$\pm$0.01} & 29.22{\scriptsize\,$\pm$0.00} \\
 $v^{1/2.2}$ & concave & $-0.093$ \dots\ $-0.014$ & 25.57{\scriptsize\,$\pm$0.02} & 29.36{\scriptsize\,$\pm$0.01} & 29.50{\scriptsize\,$\pm$0.01} \\
-$\log(1+20v)$ & concave & $-0.073$ \dots\ $-0.017$ & 25.04{\scriptsize\,$\pm$0.03} & 28.79{\scriptsize\,$\pm$0.01} & 28.90{\scriptsize\,$\pm$0.01} \\
+$\log(1+20v)/\log 21$ & concave & $-0.073$ \dots\ $-0.017$ & 25.04{\scriptsize\,$\pm$0.03} & 28.79{\scriptsize\,$\pm$0.01} & 28.90{\scriptsize\,$\pm$0.01} \\
 $v^2$ & convex & $+0.004$ \dots\ $+0.098$ & 23.05{\scriptsize\,$\pm$0.19} & 26.85{\scriptsize\,$\pm$0.02} & 26.85{\scriptsize\,$\pm$0.00} \\
-S-curve & neither & $-0.152$ \dots\ $+0.077$ & 18.01{\scriptsize\,$\pm$0.04} & 22.64{\scriptsize\,$\pm$0.01} & 22.73{\scriptsize\,$\pm$0.01} \\
+$1/(1+e^{-12(v-0.4)})$ & neither & $-0.152$ \dots\ $+0.077$ & 18.01{\scriptsize\,$\pm$0.04} & 22.64{\scriptsize\,$\pm$0.01} & 22.73{\scriptsize\,$\pm$0.01} \\
 \bottomrule
 \end{tabular}

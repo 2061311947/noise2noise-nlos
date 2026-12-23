@@ -80,32 +80,24 @@ LV = ("1", "3", "10", "30", "100")
 
 
 # ------------------------------------------------------------------- NLOS main
-def best_baseline(b, key, split, metric, higher=True):
-    """Oracle choice of the free parameter at each photon level."""
-    pick = {}
-    for l in LV:
-        cand = [(v[split][l][metric], p) for p, v in b[key].items() if split in v]
-        pick[l] = (max if higher else min)(cand)
-    return pick
+def best_classical(b, split, metric):
+    """Oracle choice of the filter width or Wiener parameter (images: plus one gain) at each photon level."""
+    if metric == "psnr_img":
+        return {l: max(t[split][l][metric] for k in ("snr", "smooth") for t in b["gain"][k].values()) for l in LV}
+    if metric == "psnr_tau":                                             # a transient has no Wiener parameter
+        return {l: max(t[split][l][metric] for t in b["smooth"].values() if split in t) for l in LV}
+    return {l: min(t[split][l][metric] for k in ("snr", "smooth") for t in b[k].values() if split in t) for l in LV}
 
 
 def fig_main(R, out):
     b = R.d["baselines"]
     fig, ax = plt.subplots(1, 3, figsize=(10.2, 3.1))
     x = np.array([float(l) for l in LV])
-    for a, (m, lab, hi) in zip(ax, (("psnr_tau", "Transient PSNR (dB)", True),
-                                    ("psnr_img", "Reconstruction PSNR (dB)", True),
-                                    ("depth_cm", "Depth error (cm)", False))):
+    for a, (m, lab) in zip(ax, (("psnr_tau", "Transient PSNR (dB)"), ("psnr_img", "Reconstruction PSNR (dB)"),
+                                ("depth_cm", "Depth error (cm)"))):
         raw = [b["snr"]["1000"]["test"][l][m] for l in LV]
         a.plot(x, raw, color=C["raw"], label="No denoising", **MK)
-        if m == "psnr_tau":
-            tuned = best_baseline(b, "smooth", "test", m)
-            a.plot(x, [tuned[l][0] for l in LV], color=C["smooth"], label="Best classical (tuned per level)", **MK)
-        else:
-            t1, t2 = best_baseline(b, "snr", "test", m, hi), best_baseline(b, "smooth", "test", m, hi)
-            f = max if hi else min
-            a.plot(x, [f(t1[l][0], t2[l][0]) for l in LV], color=C["smooth"],
-                   label="Best classical (tuned per level)", **MK)
+        a.plot(x, list(best_classical(b, "test", m).values()), color=C["smooth"], label="Best classical (tuned per level)", **MK)
         for n, c, lab2 in (("main_clean", "n2c", "Clean targets"), ("main_noisy", "n2n", "Noisy targets (Noise2Noise)")):
             mu, sd = R.get(n, lambda r: [r["test"][l][m] for l in LV])
             a.fill_between(x, mu - sd, mu + sd, color=C[c], alpha=.12, lw=0)
@@ -120,20 +112,17 @@ def fig_main(R, out):
 
 def tab_main(R, out):
     b, rows = R.d["baselines"], []
-    ms = (("psnr_tau", 1, True), ("psnr_img", 1, True), ("depth_cm", 2, False))
+    ms = (("psnr_tau", 1), ("psnr_img", 1), ("depth_cm", 2))
     show = ("1", "3", "10", "30", "100")
 
     def line(label, vals):
         rows.append(label + " & " + " & ".join(vals) + r" \\")
-    for m, nd, hi in ms:
+    for m, nd in ms:
         head = {"psnr_tau": "Transient PSNR (dB) $\\uparrow$", "psnr_img": "Reconstruction PSNR (dB) $\\uparrow$",
                 "depth_cm": "Depth error (cm) $\\downarrow$"}[m]
         rows.append(r"\multicolumn{6}{@{}l}{\textit{" + head + r"}} \\")
-        f = max if hi else min
         line("\\quad No denoising", [f"{b['snr']['1000']['test'][l][m]:.{nd}f}" for l in show])
-        t2 = best_baseline(b, "smooth", "test", m, hi)
-        t1 = best_baseline(b, "snr", "test", m, hi) if m != "psnr_tau" else t2
-        line("\\quad Best classical, tuned per level", [f"{f(t1[l][0], t2[l][0]):.{nd}f}" for l in show])
+        line("\\quad Best classical, tuned per level", [f"{best_classical(b, 'test', m)[l]:.{nd}f}" for l in show])
         for n, lab in (("main_clean", "\\quad U-Net, clean targets"), ("main_noisy", "\\quad U-Net, noisy targets (N2N)"),
                        ("main_split", "\\quad U-Net, one scan per scene, split")):
             mu, sd = R.get(n, lambda r: [r["test"][l][m] for l in show])
@@ -150,13 +139,13 @@ def tab_ood(R, out):
                        ("bunny", "Bunny, other renderer")):
         for i, l in enumerate(("1", "3", "10")):
             raw = b["snr"]["1000"][split][l]["psnr_img"]
-            tuned = best_baseline(b, "snr", split, "psnr_img")[l][0]
+            tuned = best_classical(b, split, "psnr_img")[l]
             vals = [R.get(n, lambda r: r[split][l]["psnr_img"]) for n in ("main_clean", "main_noisy")]
             rows.append((lab if i == 0 else "") + f" & {l} & {raw:.1f} & {tuned:.1f} & "
                         + " & ".join(pm(m, s, 1) for m, s in vals) + r" \\")
         if split != "bunny":
             rows.append(r"\addlinespace")
-    table(out, "tab_ood", "\\begin{tabular}{@{}lccccc@{}}\n\\toprule\nTest data & Photons & No denoising & Tuned LCT & "
+    table(out, "tab_ood", "\\begin{tabular}{@{}lccccc@{}}\n\\toprule\nTest data & Photons & No denoising & Best classical & "
           "Clean targets & Noisy targets \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
 
 
@@ -312,12 +301,14 @@ def fig_calibration(R, out, ph="10"):
     b = float(ph) / (2 * 128)                                # difference of the two networks: isolates the clipping bias
     c0, c1 = ([r["calibration"][ph] for r in R.seeds(n)] for n in ("sub_noisy", "subclip_noisy"))
     x = np.array(c0[0]["rate"])
-    k = x > 1e-3
-    x = x[k]
     f = lambda cs: np.mean([np.interp(x, c["rate"], c["output"]) for c in cs], 0)
-    g = np.geomspace(x.min(), x.max(), 80)
+    share = c0[0]["count"][0] / sum(c0[0]["count"])
+    show = np.maximum(x, 4e-4)                               # the lowest class (rate below 1e-3) sits at the left edge
+    g = np.geomspace(show.min(), x.max(), 80)
     a.plot(g, th.clip_bias_poisson_background(g, b), color=C["theory"], lw=1.4, ls=(0, (6, 3)), label=r"Theory $b\,e^{-(s+b)}$")
-    a.plot(x, f(c1) - f(c0), color=C["bad"], ls="", label="Networks", **MK)
+    a.plot(show, f(c1) - f(c0), color=C["bad"], ls="", label="Networks", **MK)
+    a.annotate(f"{100 * share:.0f}% of all bins", (show[0], (f(c1) - f(c0))[0]), (show[0], .0265), fontsize=7.5, color=MUTED,
+               arrowprops=dict(arrowstyle="-", color=MUTED, lw=.8, shrinkB=5))
     a.axhline(0, color=MUTED, lw=1, zorder=0)
     a.set_xscale("log"), a.set_title("(c) Clipping after ambient subtraction")
     a.set_xlabel("True signal rate (counts per bin)"), a.set_ylabel("Output added by clipping"), a.legend(fontsize=7.5)
@@ -391,7 +382,7 @@ def tab_rng(out):
     ks = ("15", "20", "25", "30", "40", "60", "80")
     f = lambda v: "--" if v is None else f"{v + 0.0:.2f}".replace("-0.00", "0.00")
     rows = ["Consecutive draws & " + " & ".join(f(r["gpu"][k]["consecutive"]) for k in ks),
-            "Model of overlapping streams & " + " & ".join(f(r["model_correlation"].get(k, 0.0 if k == "80" else None)) for k in ks),
+            "Model of overlapping streams & " + " & ".join(f(r["model_correlation"].get(k)) for k in ks),   # valid below 64
             "Separate generators & " + " & ".join(f(r["gpu"][k]["separate"]) for k in ks)]
     table(out, "tab_rng", "\\begin{tabular}{@{}lccccccc@{}}\n\\toprule\nMean count $\\lambda$ & " + " & ".join(ks)
           + " \\\\\n\\midrule\n" + " \\\\\n".join(rows) + " \\\\\n\\bottomrule\n\\end{tabular}\n")
@@ -412,8 +403,8 @@ def tabs_2d(R, out):
           + f"none & -- & {pm(*g('corr_0'))} \\\\\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
     # Q3
     rows = []
-    nice = {"identity": "identity", "sqrt": "$\\sqrt v$", "gamma": "$v^{1/2.2}$", "log": "$\\log(1+20v)$", "square": "$v^2$",
-            "sigmoid": "S-curve"}
+    nice = {"identity": "identity", "sqrt": "$\\sqrt v$", "gamma": "$v^{1/2.2}$", "log": "$\\log(1+20v)/\\log 21$", "square": "$v^2$",
+            "sigmoid": "$1/(1+e^{-12(v-0.4)})$"}
     curv = {"identity": "affine", "sqrt": "concave", "gamma": "concave", "log": "concave", "square": "convex", "sigmoid": "neither"}
     for t in ("identity", "sqrt", "gamma", "log", "square", "sigmoid"):
         b = bias_curve(R, f"jensen_{t}", f"jensen_{t}_clean")[1]
@@ -433,7 +424,7 @@ def tabs_2d(R, out):
         if sg == 25:
             rows.append("\\addlinespace")
     table(out, "tab_clip", "\\begin{tabular}{@{}clccc@{}}\n\\toprule\n$\\sigma$ & Variant & PSNR (dB) & Bias, darkest bin & "
-          "After inverting \\cref{eq:clipg} \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+          "After inverting $s+\\beta(s)$ \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
     # Q4 constant bias
     rows, M = [], g("corr_0", "mse")[0]
     for k in (5, 10, 20, 40):

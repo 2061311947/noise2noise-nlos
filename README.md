@@ -21,13 +21,15 @@ f_N2N(x) = E[s | x] + E[beta | x]          risk = best possible + E || E[beta | 
 
 | Imperfect pair | What the network learns | Can it be undone? |
 |---|---|---|
-| target shares a fraction `rho` of the input noise | `(1 - rho) f* + rho x`, risk `(1 - rho^2) M + rho^2 V` | yes: `(f - rho x) / (1 - rho)` |
-| target transformed by `T` (e.g. square root) | off by the Jensen gap; sign = curvature of `T` | denoise first, transform later |
-| target clipped after subtracting ambient light `b < 1` | off by `b exp(-(s + b))` | yes: invert a monotone map |
+| target shares a fraction `rho` of the input noise | `(1 - rho) f* + rho x`, risk `(1 - rho^2) M + rho^2 V` | `(f - rho x) / (1 - rho)`: works well on images, in NLOS only for small `rho` |
+| target transformed by `T` (e.g. square root) | off by the Jensen gap; sign = curvature of `T` | better avoided: denoise first, transform later |
+| target clipped after subtracting ambient light `b < 1` | off by `b exp(-(s + b))` | approximately: invert a monotone map |
 | constant bias `mu` | off by `mu`, risk `M + mu^2` | only if input and target do not share it |
 | scene moved between the exposures | ideal output blurred by the motion | no |
 
-All predictions are free of fitted parameters and are tested against trained networks.
+All predictions are free of fitted parameters and are tested against trained networks. That a non-linear or saturated target
+biases the result is already noted in the Noise2Noise paper (Sections 3.2 and 3.3); new here are the closed forms, the signs
+and sizes, the correlated case and the tests in NLOS.
 
 ## Main results
 
@@ -36,12 +38,13 @@ All predictions are free of fitted parameters and are tested against trained net
 | Signal photons per scan point | 1 | 3 | 10 | 30 | 100 |
 |---|---|---|---|---|---|
 | No denoising | 13.0 | 18.6 | 24.9 | 30.8 | 37.7 |
-| Best classical filter, tuned per level | 23.6 | 26.6 | 30.4 | 34.1 | 39.0 |
+| Best classical filter, width and gain tuned per level | 24.2 | 27.5 | 31.3 | 35.1 | 39.4 |
 | U-Net, clean targets | 35.1 | 38.5 | 41.2 | 43.8 | 45.7 |
 | U-Net, noisy targets (Noise2Noise) | 34.9 | 38.2 | 41.1 | 43.5 | 45.5 |
 | U-Net, one scan per scene, photons split at random | 34.9 | 38.1 | 41.0 | 43.7 | 45.6 |
 
-Depth accuracy is a different story: from ten photons per point on, the raw data are already as good as the denoised data, because the light-cone transform averages over 4096 scan points.
+The first two networks see fresh noise at every step; the last row is the realistic case, one stored scan per training scene.
+Depth accuracy is a different story: from ten photons per point on, the raw data are slightly better than the denoised data (1.40 against 1.45 cm), because the light-cone transform already averages over 4096 scan points.
 
 **Correlated pairs follow the formula.** Nothing is fitted; only the `rho = 0` end point is measured:
 
@@ -62,8 +65,8 @@ The sign does not matter: `rho = -0.5` gives 25.12 dB, `rho = +0.5` gives 25.15 
 
 **Two surprises.**
 
-- *Consecutive `torch.poisson` calls on the GPU are correlated.* Each call advances the random stream by 20 numbers but uses about `rate` of them (for rates below 64), so for rates above roughly 15 two draws in a row share random numbers; the measured correlation is 0.34 at rate 30 and 0.67 at rate 60 (PyTorch 2.14.1). Used as a Noise2Noise pair, this cost 1.9 dB: the theory predicts 27.8 dB, the network reached 27.9 dB, and with separate generators it reaches 29.8 dB (clean targets: 29.9). See `experiments/rng_overlap.py`.
-- *A hypothesis that failed.* A linear model suggests about 10 exposures per scene for a fixed budget of 128 exposures. The networks prefer two exposures and more scenes (44.7 dB with 64 x 2 against 43.8 dB with 16 x 8), as the Noise2Noise paper found for photographs.
+- *Consecutive `torch.poisson` calls on the GPU are correlated.* Each call advances the random stream by 20 numbers but uses about `rate` of them (for rates below 64), so for rates above roughly 15 two draws in a row share random numbers; the measured correlation is 0.34 at rate 30 and 0.67 at rate 60 (PyTorch 2.14.1). Used as a Noise2Noise pair, this cost 1.9 dB: the theory predicts 27.9 dB, the network reached 27.9 dB, and with separate generators it reaches 29.8 dB (clean targets: 29.9). See `experiments/rng_overlap.py`.
+- *A hypothesis that failed.* A linear model suggests about 10 exposures per scene for a fixed budget of 128 exposures. The networks prefer two exposures and more scenes (transient PSNR 44.7 dB with 64 x 2 against 43.8 dB with 16 x 8, image PSNR 39.1 against 37.5 dB), in line with what the Noise2Noise paper found for photographs.
 
 Every number comes from a JSON file in [`results/`](results), one file per trained network.
 
@@ -94,9 +97,11 @@ python experiments/figures.py
 The image study uses sample pictures that ship with scikit-image and MATLAB. They are not redistributed here; set
 `MATLAB_IMDATA` or pass `--images DIR` (for example Kodak or BSD300).
 
-The overlap and budget runs were made before the pairs were given separate random generators. They use 10 photons per
-scan point, where 99.99 % of all bins have a rate below 7 and consecutive draws are uncorrelated, so they were not
-repeated. All other runs with noisy targets were.
+Notes on the stored results. The overlap and budget runs were made before the pairs were given separate random
+generators. They use 10 photons per scan point, where 99.99 % of all bins have a rate below 7 and consecutive draws are
+uncorrelated, so they were not repeated; every other run that draws its pair with two Poisson calls was. In the split runs
+about one stored count in 10^7 exceeded 255 and wrapped around; the code now clips such counts. The classical baselines
+with a free gain and the prediction in `rng_overlap.json` were computed after the trainings.
 
 ## Limits
 

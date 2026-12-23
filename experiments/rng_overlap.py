@@ -55,7 +55,9 @@ if __name__ == "__main__":
     s = images.load()[1].numpy().ravel()
     clean = [json.loads(f.read_text())["test"]["mse"] for f in (ROOT / "results" / "images").glob("poisson30_clean_s*.json")]
     M = float(np.mean(clean))
-    extra = float(np.mean(np.interp(PEAK * s, (0,) + grid, [0] + [sim[r][1] for r in grid]) * s / PEAK))
+    V = float(s.mean()) / PEAK                                            # noise variance of the input
+    # overlap_model conditions on the true rate, i.e. it gives rho^2 V; Theorem 1 needs E[beta | x]^2 = rho^2 (V - M)
+    extra = float(np.mean(np.interp(PEAK * s, (0,) + grid, [0] + [sim[r][1] for r in grid]) * s / PEAK)) * (1 - M / V)
     out = {"gpu": measure() if torch.cuda.is_available() else None, "model_correlation": {r: float(v[0]) for r, v in sim.items()},
            "psnr_clean": -10 * math.log10(M), "psnr_predicted": -10 * math.log10(M + extra), "torch": torch.__version__}
     (ROOT / "results" / "rng_overlap.json").write_text(json.dumps(out, indent=1))

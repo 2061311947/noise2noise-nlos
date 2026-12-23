@@ -16,7 +16,7 @@ from scipy import stats
 
 # ---------------------------------------------------------------- correlation
 def risk_correlated(rho, mmse, noise_var):
-    """Risk of an N2N oracle whose target leaks a fraction ``rho`` of the input noise."""
+    """Risk of an N2N oracle whose target contains a fraction ``rho`` of the input noise."""
     rho = np.asarray(rho, dtype=float)
     return mmse + rho ** 2 * (noise_var - mmse)
 
@@ -77,4 +77,4 @@ def budget_risk(k, posterior_var, noise_var):
 
 
 def budget_optimal_k(posterior_var, noise_var):
-    return math.sqrt(noise_var / posterior_var)
+    return math.sqrt(noise_var / posterior_var)          # >= 1, because the posterior mean beats the noisy input

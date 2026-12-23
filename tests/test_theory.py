@@ -82,6 +82,49 @@ def test_budget_optimum():
     close(k[th.budget_risk(k, 0.02, 1.0).argmin()], th.budget_optimal_k(0.02, 1.0), 1e-2)
 
 
+def test_constant_bias():
+    s, e1, e2 = rng.standard_normal((3, M))
+    sig, mu = 0.7, 0.4
+    x, y = s + sig * e1, s + sig * e2 + mu
+    f0 = x / (1 + sig ** 2)                                                      # posterior mean of a N(0,1) prior
+    for g in (np.ones(M), x, np.sin(2 * x)):
+        close(((y - f0 - mu) * g).mean(), 0, 3e-3)                               # regression of y on x is f0 + mu
+    close(((f0 + mu - s) ** 2).mean(), ((f0 - s) ** 2).mean() + mu ** 2, 2e-3)
+    close((y - x).mean(), mu, 3e-3)                                              # visible if only the target has it
+    close((y - (x + mu)).mean(), 0, 3e-3)                                        # invisible if both have it
+
+
+def test_random_shift_blurs_the_denoiser():
+    n, d, sig = 400_000, 12, 0.5
+    k = np.exp(-0.5 * (np.minimum(np.arange(d), d - np.arange(d)) / 1.2) ** 2)
+    A = np.stack([np.roll(k / np.linalg.norm(k), i) for i in range(d)])          # smooth circular signals, unit variance
+    s, Cs = rng.standard_normal((n, d)) @ A.T, A @ A.T
+    x = s + sig * rng.standard_normal((n, d))
+    delta = rng.integers(-1, 2, n)                                               # uniform on {-1, 0, 1}
+    y = s[np.arange(n)[:, None], (np.arange(d) - delta[:, None]) % d] + sig * rng.standard_normal((n, d))
+    f0 = x @ np.linalg.solve(Cs + sig ** 2 * np.eye(d), Cs)                      # E[s | x]
+    blurred = (np.roll(f0, 1, 1) + f0 + np.roll(f0, -1, 1)) / 3
+    assert np.abs((y - blurred).T @ x / n).max() < 1e-2                          # residual orthogonal to the input
+    assert np.abs((y - f0).T @ x / n).max() > 5e-2                               # the sharp denoiser is not the answer
+    close(((blurred - s) ** 2).mean(), ((f0 - s) ** 2).mean() + ((blurred - f0) ** 2).mean(), 2e-3)
+
+
+def test_second_order_jensen_gap():
+    for lam in (50.0, 400.0):
+        gap = float(th.jensen_gap_poisson(np.sqrt, lam)[0])
+        close(gap * 8 * np.sqrt(lam), -1, 0.05)                                  # T''/2 Var = -1 / (8 sqrt(lam))
+
+
+def test_least_squares_excess_risk():
+    """Proposition 8: label noise (posterior variance + V/k) enters the excess risk as variance * p / N."""
+    p, n, tau2, v, reps = 6, 300, 0.2, 1.0, 1500
+    for k in (1, 4):
+        X = rng.standard_normal((reps, n, p))
+        e = np.sqrt(tau2) * rng.standard_normal((reps, n)) + np.sqrt(v / k) * rng.standard_normal((reps, n))
+        w = np.linalg.solve(np.einsum("rni,rnj->rij", X, X), np.einsum("rni,rn->ri", X, e)[..., None])[..., 0]
+        close((w ** 2).sum(1).mean() / ((tau2 + v / k) * p / n), 1, 0.08)        # design covariance = identity
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

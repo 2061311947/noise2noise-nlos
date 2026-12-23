@@ -93,7 +93,8 @@ def train(cfg, data):
     fixed = single = None
     if cfg.get("split"):                        # one frozen exposure per scene, at twice the input level
         ph = torch.exp(torch.rand(len(tau_all), generator=g) * math.log(hi / lo) + math.log(2 * lo)).to(DEV)
-        single = torch.stack([torch.poisson(rate(t.float(), p, SBR)).to(torch.uint8) for t, p in zip(tau_all, ph)])
+        single = torch.stack([torch.poisson(rate(t.float(), p, SBR)).clamp_(max=255).to(torch.uint8)      # about 1 bin in 10^7 is above 255
+                              for t, p in zip(tau_all, ph)])
     if cfg.get("budget"):                       # finite, frozen exposures: N scenes x M exposures
         n, m = cfg["n_scenes"], cfg["exposures"]
         pick = torch.randperm(len(tau_all), generator=g)[:n]
@@ -316,7 +317,7 @@ def baselines(ctx):
     """Classical pipelines; every free parameter is tuned per photon level on the test set (oracle)."""
     f = OUT / "baselines.json"
     if f.exists():
-        return
+        return baselines_with_gain(ctx, f)
     out = {"snr": {}, "smooth": {}}
     for snr in (1, 3, 10, 30, 100, 300, 1000):
         r = ctx["lct"].with_snr(float(snr))
@@ -328,6 +329,44 @@ def baselines(ctx):
     OUT.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(out, indent=1))
     print("baselines done", flush=True)
+    baselines_with_gain(ctx, f)
+
+
+@torch.no_grad()
+def baselines_with_gain(ctx, f):
+    """The same classical pipelines with one free brightness gain per setting and photon level.
+
+    The reference image is an LCT with Wiener parameter 1000, so other parameters lose PSNR through their overall
+    amplitude alone.  The gain removes that handicap; like the other parameters it is tuned on the test set.
+    """
+    out = json.loads(f.read_text())
+    if "gain" in out:
+        return
+    sets = {"test": ctx["test"]["tau"], "human": ctx["human"]["tau"], "bunny": ctx["bunny"].expand(6, -1, -1, -1)}
+    gains = torch.logspace(-1, 2, 121, device=DEV)
+    settings = [("snr", s, None) for s in (1, 3, 10, 30, 100, 300, 1000)] + [("smooth", 1000, s) for s in (.5, .75, 1., 1.5, 2., 3.)]
+    res = {"snr": {}, "smooth": {}}
+    for kind, snr, sigma in settings:
+        rec, est, table = ctx["lct"].with_snr(float(snr)), raw_estimator(sigma), {}
+        for name, taus in sets.items():
+            table[name] = {}
+            for ph in LEVELS:
+                torch.manual_seed(123 + int(ph * 10))                                  # the noise draws of evaluate()
+                score_ = []
+                for tau in taus:
+                    tau = tau.float()
+                    ref = ctx["lct"](tau).clamp_min(0)
+                    fv, fr = rec(est(torch.poisson(rate(tau, ph, SBR)), ph)).clamp_min(0).amax(0) / ref.amax(), ref.amax(0) / ref.amax()
+                    err = ((fv[None] * gains[:, None, None]).clamp(max=1) - fr).square().mean((1, 2))
+                    score_.append(-10 * torch.log10(err))
+                m = torch.stack(score_).mean(0)
+                k = int(m.argmax())
+                table[name][str(ph)] = {"psnr_img": float(m[k]), "gain": float(gains[k])}
+        res[kind][str(sigma if kind == "smooth" else snr)] = table
+    front = lambda t: (lambda v: v.amax(0) / v.amax())(ctx["lct"](t.float()).clamp_min(0))
+    out["black_image_psnr"] = float(np.mean([psnr(0 * front(t), front(t)) for t in sets["test"]]))
+    f.write_text(json.dumps({**out, "gain": res}, indent=1))
+    print("baselines with free gain done", flush=True)
 
 
 @torch.no_grad()
@@ -391,7 +430,7 @@ def execute(cfg, ctx):
 
 def context(n_train=2048, n_test=32, n_human=16):
     b = np.load(ROOT / "assets" / "bunny_transient.npz")["tau"]
-    return {"train": scenes("train", n_train), "test": scenes("test", n_test), "human": scenes("human", n_human),
+    return {"train": scenes("train", n_train) if n_train else None, "test": scenes("test", n_test), "human": scenes("human", n_human),
             "bunny": torch.tensor(b, device=DEV, dtype=torch.float32)[None], "lct": LCT(1000.0)}
 
 
@@ -403,7 +442,7 @@ if __name__ == "__main__":
     i, n = map(int, a.shard.split("/"))
     todo = [c for c in run_table().values()
             if "all" in a.groups or c["group"] in a.groups or c["name"] in a.groups][i::n]
-    ctx = context()
+    ctx = context(2048 if todo else 0)
     if i == 0 and ("all" in a.groups or "baselines" in a.groups):
         baselines(ctx)
     for c in todo:

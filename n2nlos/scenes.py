@@ -87,7 +87,7 @@ def _compose(parts):
 
 
 def random_scene(rng):
-    """1-3 random primitives at 0.8-1.25 m; returns (depth, albedo), depth=inf where empty."""
+    """1-3 random primitives centred at 0.85-1.2 m; returns (depth, albedo), depth=inf where empty."""
     while True:
         parts = []
         for _ in range(rng.integers(1, 4)):
