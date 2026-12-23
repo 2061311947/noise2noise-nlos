@@ -1,0 +1,26 @@
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Signal photons per scan point & 1 & 3 & 10 & 30 & 100 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Transient PSNR (dB) $\uparrow$}} \\
+\quad No denoising & 16.5 & 21.3 & 26.5 & 31.3 & 36.5 \\
+\quad Best classical, tuned per level & 34.8 & 36.5 & 38.8 & 40.8 & 42.8 \\
+\quad U-Net, clean targets & 42.7{\scriptsize\,$\pm$0.1} & 44.8{\scriptsize\,$\pm$0.1} & 46.9{\scriptsize\,$\pm$0.0} & 48.6{\scriptsize\,$\pm$0.0} & 49.7{\scriptsize\,$\pm$0.1} \\
+\quad U-Net, noisy targets (N2N) & 42.5{\scriptsize\,$\pm$0.0} & 44.6{\scriptsize\,$\pm$0.1} & 46.7{\scriptsize\,$\pm$0.0} & 48.4{\scriptsize\,$\pm$0.0} & 49.5{\scriptsize\,$\pm$0.1} \\
+\quad U-Net, one scan per scene, split & 42.5{\scriptsize\,$\pm$0.1} & 44.5{\scriptsize\,$\pm$0.1} & 46.7{\scriptsize\,$\pm$0.1} & 48.3{\scriptsize\,$\pm$0.1} & 49.5{\scriptsize\,$\pm$0.1} \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Reconstruction PSNR (dB) $\uparrow$}} \\
+\quad No denoising & 13.0 & 18.6 & 24.9 & 30.8 & 37.7 \\
+\quad Best classical, tuned per level & 23.6 & 26.6 & 30.4 & 34.1 & 39.0 \\
+\quad U-Net, clean targets & 35.1{\scriptsize\,$\pm$0.2} & 38.5{\scriptsize\,$\pm$0.1} & 41.2{\scriptsize\,$\pm$0.3} & 43.8{\scriptsize\,$\pm$0.0} & 45.7{\scriptsize\,$\pm$0.1} \\
+\quad U-Net, noisy targets (N2N) & 34.9{\scriptsize\,$\pm$0.1} & 38.2{\scriptsize\,$\pm$0.1} & 41.1{\scriptsize\,$\pm$0.0} & 43.5{\scriptsize\,$\pm$0.1} & 45.5{\scriptsize\,$\pm$0.3} \\
+\quad U-Net, one scan per scene, split & 34.9{\scriptsize\,$\pm$0.2} & 38.1{\scriptsize\,$\pm$0.2} & 41.0{\scriptsize\,$\pm$0.2} & 43.7{\scriptsize\,$\pm$0.0} & 45.6{\scriptsize\,$\pm$0.3} \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Depth error (cm) $\downarrow$}} \\
+\quad No denoising & 8.23 & 2.83 & 1.40 & 1.31 & 1.27 \\
+\quad Best classical, tuned per level & 2.09 & 1.62 & 1.39 & 1.31 & 1.27 \\
+\quad U-Net, clean targets & 1.75{\scriptsize\,$\pm$0.01} & 1.55{\scriptsize\,$\pm$0.01} & 1.45{\scriptsize\,$\pm$0.00} & 1.38{\scriptsize\,$\pm$0.01} & 1.34{\scriptsize\,$\pm$0.00} \\
+\quad U-Net, noisy targets (N2N) & 1.76{\scriptsize\,$\pm$0.01} & 1.56{\scriptsize\,$\pm$0.01} & 1.45{\scriptsize\,$\pm$0.01} & 1.37{\scriptsize\,$\pm$0.01} & 1.34{\scriptsize\,$\pm$0.01} \\
+\quad U-Net, one scan per scene, split & 1.75{\scriptsize\,$\pm$0.01} & 1.56{\scriptsize\,$\pm$0.02} & 1.44{\scriptsize\,$\pm$0.02} & 1.38{\scriptsize\,$\pm$0.01} & 1.35{\scriptsize\,$\pm$0.00} \\
+\bottomrule
+\end{tabular}

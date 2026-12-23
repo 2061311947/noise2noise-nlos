@@ -1,0 +1,15 @@
+\begin{tabular}{@{}clccc@{}}
+\toprule
+$\sigma$ & Variant & PSNR (dB) & Bias, darkest bin & After inverting \cref{eq:clipg} \\
+\midrule
+$25$ & nothing clipped & 30.69{\scriptsize\,$\pm$0.01} & $+3.2$ & -- \\
+ & input clipped & 30.66{\scriptsize\,$\pm$0.01} & $+3.4$ & -- \\
+ & target clipped & 30.39{\scriptsize\,$\pm$0.01} & $+9.6$ & 30.67{\scriptsize\,$\pm$0.01} \\
+ & both clipped & 30.37{\scriptsize\,$\pm$0.01} & $+9.7$ & 30.66{\scriptsize\,$\pm$0.01} \\
+\addlinespace
+$50$ & nothing clipped & 27.61{\scriptsize\,$\pm$0.00} & $+5.4$ & -- \\
+ & input clipped & 27.54{\scriptsize\,$\pm$0.02} & $+5.7$ & -- \\
+ & target clipped & 26.47{\scriptsize\,$\pm$0.01} & $+20.6$ & 27.57{\scriptsize\,$\pm$0.02} \\
+ & both clipped & 26.43{\scriptsize\,$\pm$0.00} & $+20.6$ & 27.53{\scriptsize\,$\pm$0.01} \\
+\bottomrule
+\end{tabular}

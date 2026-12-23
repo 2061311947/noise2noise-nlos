@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Transient PSNR} & \multicolumn{2}{c}{LCT image PSNR} & $f$--$k$ image & Signal \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Training variant & 3 ph. & 10 ph. & 3 ph. & 10 ph. & 10 ph. & kept \\
+\midrule
+Target $y$, Poisson likelihood & 43.1{\scriptsize\,$\pm$0.0} & 45.1{\scriptsize\,$\pm$0.1} & 36.6{\scriptsize\,$\pm$0.1} & 39.3{\scriptsize\,$\pm$0.1} & 34.3{\scriptsize\,$\pm$0.1} & 101\% \\
+Target $y$, $L_2$ loss & 43.2{\scriptsize\,$\pm$0.1} & 45.3{\scriptsize\,$\pm$0.1} & 36.4{\scriptsize\,$\pm$0.1} & 39.2{\scriptsize\,$\pm$0.1} & 34.5{\scriptsize\,$\pm$0.0} & 101\% \\
+Target $y$, $L_1$ loss & 26.9{\scriptsize\,$\pm$0.0} & 26.9{\scriptsize\,$\pm$0.0} & 16.9{\scriptsize\,$\pm$0.0} & 16.9{\scriptsize\,$\pm$0.0} & 15.0{\scriptsize\,$\pm$0.0} & 0\% \\
+Target $\sqrt{y}$ & 31.2{\scriptsize\,$\pm$0.0} & 35.8{\scriptsize\,$\pm$0.0} & 20.4{\scriptsize\,$\pm$0.0} & 25.2{\scriptsize\,$\pm$0.0} & 27.8{\scriptsize\,$\pm$0.1} & 48\% \\
+Target $\sqrt{\lambda}$ (clean) & 42.8{\scriptsize\,$\pm$0.1} & 44.7{\scriptsize\,$\pm$0.2} & 36.0{\scriptsize\,$\pm$0.2} & 38.5{\scriptsize\,$\pm$0.5} & 34.0{\scriptsize\,$\pm$0.2} & 100\% \\
+Target $y-b$ & 43.2{\scriptsize\,$\pm$0.1} & 45.2{\scriptsize\,$\pm$0.1} & 36.3{\scriptsize\,$\pm$0.0} & 39.0{\scriptsize\,$\pm$0.1} & 33.7{\scriptsize\,$\pm$0.1} & 101\% \\
+Target $\max(y-b,0)$ & 41.2{\scriptsize\,$\pm$0.0} & 42.6{\scriptsize\,$\pm$0.0} & 34.7{\scriptsize\,$\pm$0.1} & 36.2{\scriptsize\,$\pm$0.1} & 24.9{\scriptsize\,$\pm$0.1} & 145\% \\
+\bottomrule
+\end{tabular}

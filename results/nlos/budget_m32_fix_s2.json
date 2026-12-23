@@ -1,0 +1,33 @@
+{
+ "cfg": {
+  "target": "noisy",
+  "loss": "pnll",
+  "photons": [
+   10.0,
+   10.0
+  ],
+  "steps": 2000,
+  "batch": 8,
+  "lr": 0.001,
+  "seed": 2,
+  "overlap": 0.0,
+  "wpow": 1.0,
+  "base": 32,
+  "budget": 128,
+  "exposures": 32,
+  "n_scenes": 4,
+  "rotate": false,
+  "group": "budget",
+  "name": "budget_m32_fix_s2"
+ },
+ "train_seconds": 66.9,
+ "test": {
+  "10": {
+   "nrmse": 0.18069841293618083,
+   "psnr_tau": 42.1719069480896,
+   "psnr_img": 35.004662930965424,
+   "ssim_img": 0.9752844130798817,
+   "depth_cm": 1.8350669164210558
+  }
+ }
+}

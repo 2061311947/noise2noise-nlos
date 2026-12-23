@@ -1,0 +1,36 @@
+{
+ "cfg": {
+  "target": "noisy",
+  "loss": "pnll",
+  "photons": [
+   10.0,
+   10.0
+  ],
+  "steps": 3000,
+  "batch": 8,
+  "lr": 0.001,
+  "seed": 1,
+  "overlap": 0.9,
+  "wpow": 1.0,
+  "base": 32,
+  "group": "overlap",
+  "name": "overlap_0.9_s1"
+ },
+ "train_seconds": 111.9,
+ "test": {
+  "10": {
+   "nrmse": 0.9328158386051655,
+   "psnr_tau": 27.99267429113388,
+   "psnr_img": 26.448965191841125,
+   "ssim_img": 0.5331653881840135,
+   "depth_cm": 1.368367160204798
+  }
+ },
+ "overlap": {
+  "mse": 0.08339608553797007,
+  "mse_debiased": 0.5039260732010007,
+  "mse_debiased_hat": 0.4986072788015008,
+  "noise_var": 0.1174171946477145,
+  "rho_hat": 0.8995511675595327
+ }
+}
