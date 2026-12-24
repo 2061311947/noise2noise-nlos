@@ -27,9 +27,17 @@ f_N2N(x) = E[s | x] + E[beta | x]          risk = best possible + E || E[beta | 
 | constant bias `mu` | off by `mu`, risk `M + mu^2` | only if input and target do not share it |
 | scene moved between the exposures | ideal output blurred by the motion | no |
 
-All predictions are free of fitted parameters and are tested against trained networks. That a non-linear or saturated target
-biases the result is already noted in the Noise2Noise paper (Sections 3.2 and 3.3); new here are the closed forms, the signs
-and sizes, the correlated case and the tests in NLOS.
+All predictions are free of fitted parameters and are tested against trained networks.
+
+## Earlier work
+
+Using Noise2Noise for NLOS is not new. [Pei et al. (Optics Express 2021)](https://doi.org/10.1364/OE.439372) train a 3-D
+Noise2Noise network on adjacent frames of a SPAD array, and Virtual Scanning (Cui et al., NeurIPS 2024) trains without
+paired data. That a saturated or tone-mapped target is biased is noted in the Noise2Noise paper itself (Sections 3.2 and
+3.3), and [Tinits and Mann (SIGGRAPH Asia 2025)](https://arxiv.org/abs/2512.24794) bound this bias for rendering.
+
+What this repository adds is an analysis of when a noisy pair is valid for photon counts: closed forms for shared photons
+and clipping, whether each error can be repaired, and tests of the predictions against trained networks.
 
 ## Main results
 
